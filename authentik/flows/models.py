@@ -191,11 +191,14 @@ class Flow(SerializerModel, PolicyBindingModel):
         self,
         request: HttpRequest | None = None,
         use_cache: bool = True,
+        brand=None,
     ) -> str:
-        """Get the URL to the background image"""
+        """Get the URL to the background image. ``brand`` gives the default background
+        when there is no request, so that URLs can stay app-relative."""
         if not self.background:
-            if request:
-                return request.brand.branding_default_flow_background_url(
+            brand = brand or (request.brand if request else None)
+            if brand:
+                return brand.branding_default_flow_background_url(
                     request,
                     use_cache=use_cache,
                 )
@@ -213,11 +216,13 @@ class Flow(SerializerModel, PolicyBindingModel):
         self,
         request: HttpRequest | None = None,
         use_cache: bool = True,
+        brand=None,
     ) -> dict[str, str] | None:
         """Get themed URLs for background if it contains %(theme)s"""
         if not self.background:
-            if request:
-                return request.brand.branding_default_flow_background_themed_urls(
+            brand = brand or (request.brand if request else None)
+            if brand:
+                return brand.branding_default_flow_background_themed_urls(
                     request,
                     use_cache=use_cache,
                 )

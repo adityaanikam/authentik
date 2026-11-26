@@ -13,7 +13,12 @@ from rest_framework.exceptions import ParseError
 
 from authentik.brands.models import Brand
 from authentik.core.models import Group, User
-from authentik.core.tests.utils import RequestFactory, create_test_flow, create_test_user
+from authentik.core.tests.utils import (
+    RequestFactory,
+    create_test_brand,
+    create_test_flow,
+    create_test_user,
+)
 from authentik.flows.markers import ReevaluateMarker, StageMarker
 from authentik.flows.models import (
     FlowAuthenticationRequirement,
@@ -777,6 +782,29 @@ class TestFlowExecutor(APIFlowTestCase):
             self.client.logout()
             response = self.client.post(url, data="{", content_type="application/json")
             self.assertEqual(response.status_code, 200)
+
+    def test_flow_info_brand_background(self):
+        """A flow without its own background uses the brand's default flow background"""
+        create_test_brand(
+            branding_default_flow_background="/static/authentik/sources/kerberos/%(theme)s.png"
+        )
+        flow = create_test_flow()
+        FlowStageBinding.objects.create(
+            target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+        )
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        )
+        self.assertEqual(res.status_code, 200)
+        flow_info = res.json()["flow_info"]
+        self.assertEqual(flow_info["background"], "/static/authentik/sources/kerberos/light.png")
+        self.assertEqual(
+            flow_info["background_themed_urls"],
+            {
+                "light": "/static/authentik/sources/kerberos/light.png",
+                "dark": "/static/authentik/sources/kerberos/dark.png",
+            },
+        )
 
     def test_cancel_next(self):
         """Test cancel URL with ?next param set"""
